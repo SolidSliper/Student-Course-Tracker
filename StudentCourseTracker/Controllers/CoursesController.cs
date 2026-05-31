@@ -1,52 +1,52 @@
 ﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using StudentCourseTracker.Data;
 using StudentCourseTracker.Models;
 
-namespace StudentCourseTracker.Controllers
+namespace StudentCourseTracker.Controllers;
+
+[ApiController]
+[Route("api/[controller]")]
+public class CoursesController(AppDbContext db) : ControllerBase
 {
-    [ApiController]
-    [Route("api/[controller]")]
-    public class CoursesController : ControllerBase
+    [HttpGet]
+    public async Task<IActionResult> GetAll() => Ok(await db.Courses.ToListAsync());
+
+    [HttpGet("{id}")]
+    public async Task<IActionResult> Get(int id)
     {
-        private static List<Course> _courses = new();
-        private static int _nextId = 1;
+        var c = await db.Courses.FindAsync(id);
+        return c == null ? NotFound() : Ok(c);
+    }
 
-        [HttpGet]
-        public IActionResult GetAll() => Ok(_courses);
+    [HttpPost]
+    public async Task<IActionResult> Create(Course course)
+    {
+        db.Courses.Add(course);
+        await db.SaveChangesAsync();
+        return CreatedAtAction(nameof(Get), new { id = course.Id }, course);
+    }
 
-        [HttpGet("{id}")]
-        public IActionResult Get(int id)
-        {
-            var c = _courses.FirstOrDefault(x => x.Id == id);
-            return c == null ? NotFound() : Ok(c);
-        }
+    [HttpPut("{id}")]
+    public async Task<IActionResult> Update(int id, Course updated)
+    {
+        var c = await db.Courses.FindAsync(id);
+        if (c == null) return NotFound();
+        c.Name = updated.Name;
+        c.Teacher = updated.Teacher;
+        c.Credits = updated.Credits;
+        c.Grade = updated.Grade;
+        await db.SaveChangesAsync();
+        return Ok(c);
+    }
 
-        [HttpPost]
-        public IActionResult Create(Course course)
-        {
-            course.Id = _nextId++;
-            _courses.Add(course);
-            return CreatedAtAction(nameof(Get), new { id = course.Id }, course);
-        }
-
-        [HttpPut("{id}")]
-        public IActionResult Update(int id, Course updated)
-        {
-            var c = _courses.FirstOrDefault(x => x.Id == id);
-            if (c == null) return NotFound();
-            c.Name = updated.Name;
-            c.Teacher = updated.Teacher;
-            c.Credits = updated.Credits;
-            c.Grade = updated.Grade;
-            return Ok(c);
-        }
-
-        [HttpDelete("{id}")]
-        public IActionResult Delete(int id)
-        {
-            var c = _courses.FirstOrDefault(x => x.Id == id);
-            if (c == null) return NotFound();
-            _courses.Remove(c);
-            return NoContent();
-        }
+    [HttpDelete("{id}")]
+    public async Task<IActionResult> Delete(int id)
+    {
+        var c = await db.Courses.FindAsync(id);
+        if (c == null) return NotFound();
+        db.Courses.Remove(c);
+        await db.SaveChangesAsync();
+        return NoContent();
     }
 }
